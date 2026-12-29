@@ -52,7 +52,8 @@ class HmvWindow(tk.Tk):
         self.reg_rows, self.text_rows = {}, {}
         set_icon(self)
         self._build_menu()
-        build_header(self, "Half Margin Memo Generator", "Margin verification memos for BO withdrawals")
+        build_header(self, "Half Margin Memo Generator", "Margin verification memos for BO withdrawals",
+                     version_label=branding.HMV_VERSION_LABEL)
         self._build_footer()
         self._build_steps()
         self._build_tabs()

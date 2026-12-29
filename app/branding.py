@@ -7,6 +7,8 @@ TOOL_TITLE = "KAVASU Dynamic Tool for PostOffice Work"
 TOOL_TAGLINE = "Half Margin Verification and PBNR Interest Addition"
 # Shown just above the India Post logo (right side of the main window header)
 VERSION_LABEL = f"Version: {__version__}"
+# Half Margin Verification has its own version and date
+HMV_VERSION_LABEL = "Version: 2.0  01-01-2027"
 
 DEVELOPER_NAME = "Sri Umesha H N"
 DEVELOPER_ADDRESS = "LSGPA, Hassan Division, Karnataka Circle 573201"

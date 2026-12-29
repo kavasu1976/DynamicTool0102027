@@ -28,7 +28,7 @@ def set_icon(win):
         pass
 
 
-def build_header(win, title, tagline):
+def build_header(win, title, tagline, version_label=None):
     """Logo on the left, title in the middle, version + India Post symbol on the right
     (the header of every tool window)."""
     hdr = tk.Frame(win, bg="white")
@@ -38,7 +38,7 @@ def build_header(win, title, tagline):
     tk.Label(hdr, image=win._logo, bg="white").pack(side="left", padx=(12, 8), pady=4)
     right = tk.Frame(hdr, bg="white")
     right.pack(side="right", padx=(8, 14), pady=4)
-    tk.Label(right, text=branding.VERSION_LABEL, font=("Segoe UI", 10, "bold"),
+    tk.Label(right, text=version_label or branding.VERSION_LABEL, font=("Segoe UI", 10, "bold"),
              fg=NAVY, bg="white", anchor="center").pack(fill="x")
     tk.Label(right, image=win._post, bg="white").pack()
     mid = tk.Frame(hdr, bg="white")
