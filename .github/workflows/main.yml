@@ -1,1 +1,79 @@
+name: Build Windows app
 
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write        # needed to attach the files to a Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]   # x64 = 64-bit Windows, x86 = 32-bit Windows
+    steps:
+      - uses: actions/checkout@v4
+
+      # Python 3.8 is the last version that runs on Windows 7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+          architecture: ${{ matrix.arch }}
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q tests
+
+      - name: Build the icon
+        run: python tools/make_icon.py
+
+      - name: Build the installer wizard pictures and license
+        run: python tools/make_installer_assets.py
+
+      # --onedir: the program is a folder (exe + DLLs). It starts at once,
+      # unlike --onefile, which unpacks itself into a temp folder on every launch.
+      - name: Build the program folder
+        run: >
+          pyinstaller --noconfirm --onedir --windowed --name Dynamic-tool
+          --icon assets/kavasu.ico
+          main.py
+
+      - name: Install WiX Toolset 3
+        run: |
+          choco install wixtoolset -y --no-progress
+          echo "C:\Program Files (x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build the MSI installer
+        shell: pwsh
+        run: |
+          $ver = python -c "from app import __version__ as v; print(v)"
+          $pf = if ("${{ matrix.arch }}" -eq "x64") { "ProgramFiles64Folder" } else { "ProgramFilesFolder" }
+          heat dir dist\Dynamic-tool -cg AppFiles -dr INSTALLFOLDER -srd -gg -sfrag -sreg -var var.SourceDir -out installer\files.wxs
+          candle -nologo -ext WixUIExtension -arch ${{ matrix.arch }} "-dSourceDir=dist\Dynamic-tool" "-dVersion=$ver" "-dProgFiles=$pf" -out installer\obj\ installer\Dynamic-tool.wxs installer\files.wxs
+          light -nologo -sval -ext WixUIExtension -cultures:en-us -loc installer\custom.wxl -out dist\Dynamic-tool-${{ matrix.arch }}.msi installer\obj\Dynamic-tool.wixobj installer\obj\files.wixobj
+
+      - name: Zip the program folder (no-install copy)
+        run: Compress-Archive -Path dist/Dynamic-tool/* -DestinationPath dist/Dynamic-tool-${{ matrix.arch }}-portable.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dynamic-tool-${{ matrix.arch }}
+          path: |
+            dist/Dynamic-tool-${{ matrix.arch }}.msi
+            dist/Dynamic-tool-${{ matrix.arch }}-portable.zip
+
+      - name: Publish Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Dynamic-tool-${{ matrix.arch }}.msi
+            dist/Dynamic-tool-${{ matrix.arch }}-portable.zip
