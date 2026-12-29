@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wizard texts: the Welcome and Finish pages show the software and the developer details.
+     Passed to light with  -cultures:en-us -loc installer\custom.wxl -->
+<WixLocalization Culture="en-us" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="WelcomeDlgTitle">{\WixUI_Font_Title}Welcome to the KAVASU Dynamic Tool Setup</String>
+  <String Id="WelcomeDlgDescription">HMV-PBNR for PostOffice work: Half Margin Verification and PBNR.&#xD;&#xA;&#xD;&#xA;Developer: Sri Umesha H N&#xD;&#xA;LSGPA, Hassan Division, Karnataka 573201&#xD;&#xA;Telegram 9449759640  |  skpumesha@gmail.com</String>
+  <String Id="InstallDirDlgDescription">The program is installed in a sub folder named HMV-PBNR inside the KAVASU Dynamic Tool folder.</String>
+  <String Id="ExitDialogDescription">Click the Finish button to exit the Setup Wizard.&#xD;&#xA;&#xD;&#xA;Developer: Sri Umesha H N - Telegram 9449759640 - skpumesha@gmail.com</String>
+</WixLocalization>

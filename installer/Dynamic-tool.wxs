@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WiX Toolset v3 definition of the KAVASU Dynamic Tool installer (HMV-PBNR).
+     Variables passed by candle:  SourceDir (the PyInstaller folder), Version (x.y.z),
+     ProgFiles (ProgramFilesFolder or ProgramFiles64Folder).
+       x64 build -> C:\Program Files\KAVASU Dynamic Tool\HMV-PBNR
+       x86 build -> C:\Program Files (x86)\KAVASU Dynamic Tool\HMV-PBNR  (on 64-bit Windows;
+                    on 32-bit Windows "Program Files" is the 32-bit folder)
+     Wizard: Welcome (KAVASU logo + developer details) > License > Install folder > Install > Finish.
+     Images and license come from tools\make_installer_assets.py (installer\banner.bmp,
+     dialog.bmp, license.rtf); the wizard texts from installer\custom.wxl.
+     The files of the program folder (exe, python DLLs, tcl/tk) are harvested
+     into files.wxs by heat.  Keep UpgradeCode unchanged for ever: it lets a new MSI
+     replace the old version. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="KAVASU Dynamic Tool" Language="1033" Version="$(var.Version)"
+           Manufacturer="KAVASU - Sri Umesha H N" UpgradeCode="33C48452-858C-4883-8211-8EA56C3F85F2">
+    <Package InstallerVersion="301" Compressed="yes" InstallScope="perMachine"
+             Description="KAVASU Dynamic Tool for PostOffice Work - HMV-PBNR"
+             Comments="Developer: Sri Umesha H N, LSGPA, Hassan Division, Karnataka 573201" />
+    <!-- Only ONE "KAVASU Dynamic Tool" entry in Programs and Features: every earlier install
+         with this UpgradeCode (older version, the same version built again, or the other
+         x86 / x64 package) is removed before the new one is installed. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of KAVASU Dynamic Tool is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- KAVASU icon: Add/Remove Programs and shortcuts -->
+    <Icon Id="app.ico" SourceFile="assets\kavasu.ico" />
+    <Property Id="ARPPRODUCTICON" Value="app.ico" />
+    <Property Id="ARPCONTACT" Value="Sri Umesha H N" />
+    <Property Id="ARPCOMMENTS" Value="Developer: Sri Umesha H N, LSGPA, Hassan Division, Karnataka 573201. Telegram 9449759640. eMail skpumesha@gmail.com" />
+    <Property Id="ARPHELPLINK" Value="mailto:skpumesha@gmail.com" />
+
+    <!-- Setup wizard: KAVASU logo pictures, license, install-folder page -->
+    <WixVariable Id="WixUIBannerBmp" Value="installer\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="installer\dialog.bmp" />
+    <WixVariable Id="WixUILicenseRtf" Value="installer\license.rtf" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="WixUI_InstallDir" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="$(var.ProgFiles)">
+        <!-- ...\KAVASU Dynamic Tool\HMV-PBNR : the sub folder is created first, then the files -->
+        <Directory Id="KAVASUROOT" Name="KAVASU Dynamic Tool">
+          <Directory Id="INSTALLFOLDER" Name="HMV-PBNR" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AppMenuFolder" Name="KAVASU" />
+      </Directory>
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <!-- removes the empty "KAVASU Dynamic Tool" folder when the program is uninstalled -->
+    <DirectoryRef Id="KAVASUROOT">
+      <Component Id="RootFolderCleanup" Guid="*">
+        <RemoveFolder Id="RemoveKavasuRoot" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\KAVASU\DynamicTool" Name="InstallPath"
+                       Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="AppMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="StartShortcut" Name="KAVASU Dynamic Tool"
+                  Target="[INSTALLFOLDER]Dynamic-tool.exe" WorkingDirectory="INSTALLFOLDER"
+                  Icon="app.ico" />
+        <RemoveFolder Id="RemoveAppMenu" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\KAVASU\DynamicTool" Name="StartMenu"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DeskShortcut" Name="KAVASU Dynamic Tool"
+                  Target="[INSTALLFOLDER]Dynamic-tool.exe" WorkingDirectory="INSTALLFOLDER"
+                  Icon="app.ico" />
+        <RegistryValue Root="HKCU" Key="Software\KAVASU\DynamicTool" Name="Desktop"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="KAVASU Dynamic Tool" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="RootFolderCleanup" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+  </Product>
+</Wix>

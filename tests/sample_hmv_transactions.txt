@@ -1,0 +1,27 @@
+  
+   Menu  Show Memo Pad  Background Menu  CCY Converter 
+ 
+ 
+ 12 September, 2026 | User  10063459 | 57322601 | 
+ Menu Shortcut:    
+ 
+ 
+Menu Close 
+Financial Transactions Inquiry 
+  
+ 
+       
+ 
+  
+ 
+Transaction Date Value Date General Ledger Date Transaction ID A/c. ID Master/Multi CCY A/c. ID CCY Transaction Type Particulars Amt. Status Referral ID View Details   
+05-09-2026 05-09-2026 05-09-2026 S51502626/1 0010743140  INR Transfer SDP_BO21303237004_50588196_BY_CASH 15,000.00 D Verified     
+07-09-2026 07-09-2026 07-09-2026 S53408414/1 3634414328  INR Transfer SDP_BO21303237002_60001137_BY_CASH 20,000.00 D Verified     
+08-09-2026 08-09-2026 08-09-2026 S54857723/1 3634414328  INR Transfer SDP_BO21303237002_60001137_BY_CASH 14,500.00 D Verified     
+09-09-2026 09-09-2026 09-09-2026 S56835577/1 010058342027  INR Transfer SDP_BO21303237004_50588196_BY CASH_P 50,000.00 D Verified     
+10-09-2026 10-09-2026 10-09-2026 S58105047/1 010006236985  INR Transfer SDP_BO21303237003_50092533_BY_CASH 14,000.00 D Verified     
+10-09-2026 10-09-2026 10-09-2026 S58177968/1 5829804651  INR Transfer SDP_BO21303237004_50588196_BY_CASH 20,000.00 D Verified     
+ 
+ 
+ 
+ 
