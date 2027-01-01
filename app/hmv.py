@@ -626,14 +626,21 @@ def data_dates(con):
 
 
 def index_by_bo(con):
-    """Account index grouped by BO: [(BO name, [(account number, name), ...]), ...],
-    BOs in name order and the accounts of each BO in account number order."""
+    """Account index grouped by BO: [(BO name, [(account number, name, scheme), ...]), ...],
+    BOs in name order and the accounts of each BO in account number order. Accounts
+    without a BO come under your own office, e.g. 'Bhuvanahalli S.O 573226'."""
+    from . import db
+    own = db.office_line(con)                  # office + pincode of the imported sheet
+    if not own:
+        st = get_settings(con)
+        own = " ".join(p for p in (st["so_name"], st["pincode"]) if p)
     groups = {}
-    for r in con.execute("SELECT bo_name, account_number, name FROM hmv_index "
+    for r in con.execute("SELECT bo_name, account_number, name, scheme FROM hmv_index "
                          "ORDER BY CAST(acct_key AS INTEGER), account_number"):
         bo = " ".join((r["bo_name"] or "").split())
-        head = groups.setdefault(bo.casefold(), (bo or "(BO not recorded)", []))
-        head[1].append((r["account_number"], r["name"]))
+        bo = bo or own or "(BO not recorded)"
+        head = groups.setdefault(bo.casefold(), (bo, []))
+        head[1].append((r["account_number"], r["name"], r["scheme"]))
     return [groups[key] for key in sorted(groups)]
 
 
