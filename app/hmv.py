@@ -625,11 +625,16 @@ def data_dates(con):
     return updated, last_txn
 
 
-def index_by_account(con):
-    """Account index as (BO name, account number, name), in account number order."""
-    return con.execute(
-        "SELECT bo_name, account_number, name FROM hmv_index "
-        "ORDER BY CAST(acct_key AS INTEGER), account_number").fetchall()
+def index_by_bo(con):
+    """Account index grouped by BO: [(BO name, [(account number, name), ...]), ...],
+    BOs in name order and the accounts of each BO in account number order."""
+    groups = {}
+    for r in con.execute("SELECT bo_name, account_number, name FROM hmv_index "
+                         "ORDER BY CAST(acct_key AS INTEGER), account_number"):
+        bo = " ".join((r["bo_name"] or "").split())
+        head = groups.setdefault(bo.casefold(), (bo or "(BO not recorded)", []))
+        head[1].append((r["account_number"], r["name"]))
+    return [groups[key] for key in sorted(groups)]
 
 
 def find_index(con, account_no):
