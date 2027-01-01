@@ -6,9 +6,10 @@ TOOL_NAME = "KAVASU Dynamic Tool for PostOffice Work"
 TOOL_TITLE = "KAVASU Dynamic Tool for PostOffice Work"
 TOOL_TAGLINE = "Half Margin Verification and PBNR Interest Addition"
 # Shown just above the India Post logo (right side of the main window header)
-VERSION_LABEL = f"Version: {__version__}"
+VERSION_TEXT = "1.1  01-01-2027"
+VERSION_LABEL = f"Version: {VERSION_TEXT}"
 # Half Margin Verification has its own version and date
-HMV_VERSION_LABEL = "Version: 2.0  01-01-2027"
+HMV_VERSION_LABEL = "Version: 2.1  01-01-2027"
 
 DEVELOPER_NAME = "Sri Umesha H N"
 DEVELOPER_ADDRESS = "LSGPA, Hassan Division, Karnataka Circle 573201"
@@ -38,7 +39,7 @@ def logo_data_uri(which: str) -> str:
 def developer_note_text() -> str:
     return "\n".join([
         f"Tool Name: {TOOL_NAME}",
-        f"Version: {__version__}",
+        VERSION_LABEL,
         "",
         f"Developer Name: {DEVELOPER_NAME}",
         DEVELOPER_ADDRESS,

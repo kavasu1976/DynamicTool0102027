@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS hmv_signature (       -- one row per official, with v
     valid_to      TEXT                       -- ISO; NULL = until changed
 );
 
+CREATE TABLE IF NOT EXISTS hmv_signature_log (   -- why an official was changed or removed
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    changed_at TEXT DEFAULT (datetime('now', 'localtime')),
+    old_name   TEXT DEFAULT '',
+    new_name   TEXT DEFAULT '',
+    reason     TEXT DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS hmv_branch (          -- BO code -> BO name
     bo_code TEXT PRIMARY KEY,
     bo_name TEXT NOT NULL
@@ -378,8 +386,27 @@ def signatory_name(con, day=None) -> str:
     return db.get_office_settings(con)["signatory_name"]
 
 
+def _same_name(a, b) -> bool:
+    return " ".join((a or "").split()).casefold() == " ".join((b or "").split()).casefold()
+
+
+def replaced_official(con, name, signature_id=None):
+    """The entry whose official `name` would replace, or None when the name is unchanged.
+    For a new entry (signature_id=None) that is the latest one recorded."""
+    rows = list_signatures(con)
+    if signature_id is not None:
+        rows = [r for r in rows if r["id"] == signature_id]
+    if rows and not _same_name(rows[-1]["signatory_name"], name):
+        return rows[-1]
+    return None
+
+
+def signature_history(con):
+    return con.execute("SELECT * FROM hmv_signature_log ORDER BY id DESC").fetchall()
+
+
 def save_signature(con, name, image_b64, valid_from, valid_to=None, height_mm=12,
-                   signature_id=None) -> int:
+                   signature_id=None, reason="") -> int:
     """Add (signature_id=None) or change one signature. Dates are ISO text; valid_to None
     means "until changed". Adding a new official closes the previous open-ended entry on
     the day before the new one starts. Periods may not overlap."""
@@ -390,6 +417,14 @@ def save_signature(con, name, image_b64, valid_from, valid_to=None, height_mm=12
         raise ValueError("Enter the 'Valid from' date.")
     if valid_to and valid_to < valid_from:
         raise ValueError("'Valid to' cannot be earlier than 'Valid from'.")
+    previous = replaced_official(con, name, signature_id)
+    reason = (reason or "").strip()
+    if previous is not None:
+        if not image_b64 or image_b64 == previous["image"]:
+            raise ValueError("The name of the official has changed. Upload the signature "
+                             "of the new official.")
+        if not reason:
+            raise ValueError("Enter the reason for changing the name of the official.")
     close = []
     for row in list_signatures(con):
         if row["id"] == signature_id:
@@ -415,11 +450,31 @@ def save_signature(con, name, image_b64, valid_from, valid_to=None, height_mm=12
     else:
         con.execute("UPDATE hmv_signature SET signatory_name=?, image=?, height=?, "
                     "valid_from=?, valid_to=? WHERE id=?", values + (signature_id,))
+    if previous is not None:
+        con.execute("INSERT INTO hmv_signature_log(old_name, new_name, reason) VALUES (?,?,?)",
+                    (previous["signatory_name"], name, reason))
     con.commit()
     return signature_id
 
 
 def delete_signature(con, signature_id):
+    """An entry with validity dates can be deleted only after a later entry records a
+    different official (which needs a reason and a new signature)."""
+    rows = list_signatures(con)
+    row = next((r for r in rows if r["id"] == signature_id), None)
+    if row is None:
+        return
+    if row["valid_from"] or row["valid_to"]:
+        start = row["valid_from"] or ""
+        if not any((r["valid_from"] or "") > start
+                   and not _same_name(r["signatory_name"], row["signatory_name"])
+                   for r in rows):
+            raise ValueError(
+                "This entry has validity dates and cannot be deleted until the name of the "
+                "official is changed. Add the new official first, with the reason and the "
+                "new signature.")
+        con.execute("INSERT INTO hmv_signature_log(old_name, reason) VALUES (?,?)",
+                    (row["signatory_name"], "Old entry deleted after the official changed"))
     con.execute("DELETE FROM hmv_signature WHERE id = ?", (signature_id,))
     con.commit()
 
@@ -559,6 +614,22 @@ def import_index_file(con, file_path) -> IndexResult:
 
 def index_count(con) -> int:
     return con.execute("SELECT COUNT(*) FROM hmv_index").fetchone()[0]
+
+
+def data_dates(con):
+    """(date the account index was last updated, latest TransDate in the register);
+    ISO text, or None when there is no data."""
+    updated = con.execute(
+        "SELECT date(MAX(imported_at), 'localtime') FROM hmv_index").fetchone()[0]
+    last_txn = con.execute("SELECT MAX(txn_date) FROM hmv_register").fetchone()[0]
+    return updated, last_txn
+
+
+def index_by_account(con):
+    """Account index as (BO name, account number, name), in account number order."""
+    return con.execute(
+        "SELECT bo_name, account_number, name FROM hmv_index "
+        "ORDER BY CAST(acct_key AS INTEGER), account_number").fetchall()
 
 
 def find_index(con, account_no):

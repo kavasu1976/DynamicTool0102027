@@ -35,7 +35,7 @@ def list_backups(dest_dir=None):
     return sorted(d.glob("*.db"), reverse=True)
 
 
-def restore_db(con, backup_file) -> Path:
+def restore_db(con, backup_file, keep_signatures=False) -> Path:
     """Replace the live database with a backup. A safety copy of the current
     data is made first; its path is returned."""
     backup_file = Path(backup_file)
@@ -46,8 +46,19 @@ def restore_db(con, backup_file) -> Path:
         if "office_settings" not in tables:
             raise ValueError("This file is not a KAVASU Dynamic Tool backup.")
         safety = backup_db(con, tag="BeforeRestore")
+        kept = {}
+        if keep_signatures:          # 'Restore deleted data' must not remove officials
+            for table in ("hmv_signature", "hmv_signature_log"):
+                kept[table] = [dict(r) for r in con.execute(f"SELECT * FROM {table}")]
         src.backup(con)
         db.ensure_schema(con)        # add tables that older backups lack
+        for table, rows in kept.items():
+            if rows:                 # nothing now: keep what the backup holds
+                con.execute(f"DELETE FROM {table}")
+                for row in rows:
+                    con.execute(f"INSERT INTO {table}({','.join(row)}) "
+                                f"VALUES ({','.join('?' * len(row))})", list(row.values()))
+        con.commit()
     finally:
         src.close()
     return safety

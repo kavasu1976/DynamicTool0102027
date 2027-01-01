@@ -10,6 +10,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from . import backup, branding, db, hmv
+from .utils import fmt_date
 from .widgets import NAVY, RED, build_header, set_icon
 
 # key, card title, what it does, accent colour, drawn icon, card number
@@ -76,7 +77,8 @@ class MainMenu(tk.Tk):
         self.chips.pack(fill="x")
         self.chip_vars = {}
         for key, label in (("index", "HMV account index"),
-                           ("register", "Memos in register")):
+                           ("index_date", "Index last updated on"),
+                           ("txn_date", "Last memo TransDate")):
             chip = tk.Frame(self.chips, bg="white", highlightbackground="#d5dae3",
                             highlightthickness=1)
             chip.pack(side="left", padx=(0, 10), ipadx=10, ipady=3)
@@ -94,11 +96,11 @@ class MainMenu(tk.Tk):
                  padx=10, pady=14).pack(side="left", fill="y")
         txt = tk.Frame(up, bg="white")
         txt.pack(side="left", padx=14, pady=8, fill="x", expand=True)
-        tk.Label(txt, text="Load the account master (Excel / CSV)", bg="white", fg=NAVY,
+        tk.Label(txt, text="Load the account master (Excel)", bg="white", fg=NAVY,
                  font=("Segoe UI", 12, "bold")).pack(anchor="w")
         tk.Label(txt, text="One upload serves HMV and PBNR - no separate import inside the tools.", bg="white", fg="#555",
                  font=("Segoe UI", 9), wraplength=560, justify="left").pack(anchor="w")
-        tk.Button(up, text="Upload Shared Excel / CSV", font=("Segoe UI", 10, "bold"),
+        tk.Button(up, text="Upload Shared Excel", font=("Segoe UI", 10, "bold"),
                   fg="white", bg=RED, activebackground=NAVY, activeforeground="white",
                   relief="flat", cursor="hand2", padx=16, pady=7,
                   command=self.import_excel_for_selected).pack(side="right", padx=14, pady=10)
@@ -160,20 +162,22 @@ class MainMenu(tk.Tk):
             w.bind("<Button-1>", lambda _e, k=key: self.pick(k))
 
     def refresh_counts(self):
-        """Fill the three status chips; a blank database shows 0."""
-        vals = {"index": 0, "register": 0}
+        """Fill the status chips; a blank database shows 0 and '-'."""
+        vals = {"index": "0", "index_date": "-", "txn_date": "-"}
         con = None
         try:
             con = db.connect()
-            vals["index"] = hmv.index_count(con)
-            vals["register"] = con.execute("SELECT COUNT(*) FROM hmv_register").fetchone()[0]
+            vals["index"] = f"{hmv.index_count(con):,}"
+            updated, last_txn = hmv.data_dates(con)
+            vals["index_date"] = fmt_date(updated) or "-"
+            vals["txn_date"] = fmt_date(last_txn) or "-"
         except Exception:
             pass
         finally:
             if con is not None:
                 con.close()
         for key, var in self.chip_vars.items():
-            var.set(f"{vals[key]:,}")
+            var.set(vals[key])
 
     def show_about(self):
         messagebox.showinfo("About / Developer", branding.developer_note_text(), parent=self)

@@ -122,6 +122,10 @@ class HmvWindow(tk.Tk):
                       command=lambda: self._open(self._reports_dir()))
         bar.add_cascade(label="Reports", menu=p)
 
+        v = tk.Menu(bar, tearoff=0)
+        v.add_command(label="Account Index (order by Account Number)...", command=self.show_index)
+        bar.add_cascade(label="View", menu=v)
+
         h = tk.Menu(bar, tearoff=0)
         h.add_command(label="How To Do", command=self.show_help)
         bar.add_cascade(label="Help", menu=h)
@@ -145,13 +149,13 @@ class HmvWindow(tk.Tk):
         fr = ttk.Frame(self)
         fr.pack(fill="x", padx=8, pady=(8, 2))
         for text, cmd in (
-            ("1  Setup", self.open_setup),
             ("2  Import transactions (text)", self.import_text_file),
             ("3  Generate Register", self.report_register_from_serial),
             ("HMV-Paste", self.report_hmv_paste),
             ("4  Generate Single Memo", self.report_single_memo),
             ("5  Enter RL No.", self.enter_rl),
             ("6  Reminder Letter", self.report_reminder_letter),
+            ("View Index", self.show_index),
         ):
             ttk.Button(fr, text=text, command=cmd).pack(side="left", padx=3)
         ttk.Button(fr, text="Restore Deleted Data", command=self.do_restore_deleted).pack(
@@ -720,7 +724,7 @@ class HmvWindow(tk.Tk):
         return text + (f" ... ({len(numbers)} in all)" if len(numbers) > limit else "")
 
     # ---- restore ----------------------------------------------------------------
-    def _restore_file(self, path):
+    def _restore_file(self, path, keep_signatures=False):
         if not messagebox.askyesno(
                 "Restore", "This replaces ALL current data with the backup.\n"
                 "(A safety copy of the current data is made first.)\n\n"
@@ -728,7 +732,7 @@ class HmvWindow(tk.Tk):
                 parent=self, icon="warning", default="no"):
             return
         try:
-            safety = backup.restore_db(self.con, path)
+            safety = backup.restore_db(self.con, path, keep_signatures)
         except Exception as exc:
             messagebox.showerror("Restore failed", str(exc), parent=self)
             return
@@ -756,7 +760,7 @@ class HmvWindow(tk.Tk):
                                 "Use 'Restore from backup...' to choose a backup file.",
                                 parent=self)
             return
-        self._restore_file(max(found, key=lambda p: p.stat().st_mtime))
+        self._restore_file(max(found, key=lambda p: p.stat().st_mtime), keep_signatures=True)
 
     def report_awaiting(self):
         fy = hmv.financial_year_for()
@@ -765,6 +769,20 @@ class HmvWindow(tk.Tk):
             self.con, rows, title="Memos Awaiting Reply",
             subtitle=f"FY {fy} - sent to the Sub Division, no reply received")
         self._show_report(path, "Awaiting reply list")
+
+    def show_index(self):
+        win = tk.Toplevel(self)
+        win.title("Account Index - order by Account Number")
+        win.geometry("700x500")
+        win.transient(self)
+        rows = hmv.index_by_account(self.con)
+        ttk.Label(win, text=f"{len(rows)} accounts").pack(anchor="w", padx=8, pady=4)
+        fr, tree = self._tree(win, (("bo", "Name of BO", 200, "w"),
+                                    ("account", "Account Number", 150, "w"),
+                                    ("name", "Name", 300, "w")))
+        fr.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        for r in rows:
+            tree.insert("", "end", values=tuple(r))
 
     # ---- setup dialogs ----------------------------------------------------------
     def open_setup(self):
@@ -793,10 +811,11 @@ class HmvWindow(tk.Tk):
 
 HELP_TEXT = """HALF MARGIN MEMO GENERATOR
 
-1  Setup: your office name, SOL id, the Sub Division the memos go to, and the
+1  Setup (Setup menu): your office name, SOL id, the Sub Division the memos go to, and the
    signature of each official with its validity period (Valid from / Valid to).
    When the official is transferred, add the new official's signature with the
-   date from which it applies.
+   date from which it applies. A change of name needs a new signature and a reason.
+   A dated entry can be deleted only after the new official has been added.
 2  Upload the account list: return to the Main Menu and use Main Data Upload,
    selecting "Half Margin Memo Generator - Account List".
    A warning is shown when a pasted account number is not in the account list.
@@ -926,6 +945,8 @@ class SetupDialog(tk.Toplevel):
         ttk.Button(bar, text="Save signature", command=self.save_signature).pack(
             side="left", padx=6)
         ttk.Button(bar, text="Delete selected", command=self.delete_signature).pack(side="left")
+        ttk.Button(bar, text="Change history...", command=self.show_history).pack(
+            side="left", padx=6)
 
     def _load_signatures(self):
         self.sig_tree.delete(*self.sig_tree.get_children())
@@ -999,10 +1020,23 @@ class SetupDialog(tk.Toplevel):
                                        parent=self)
                 return
             dates.append(iso)
+        reason = ""
+        previous = hmv.replaced_official(self.app.con, self.v_name.get(), self.sig_id)
+        if previous is not None:
+            if not self.sig or self.sig == previous["image"]:
+                messagebox.showwarning(
+                    "Signature", "The name of the official has changed.\nUpload the signature "
+                                 "of the new official, then save.", parent=self)
+                return
+            reason = simpledialog.askstring(
+                "Change of official", "Reason for changing the name of the official:",
+                parent=self)
+            if reason is None:
+                return
         try:
             hmv.save_signature(self.app.con, self.v_name.get(), self.sig, *dates,
                                height_mm=db.SIGNATURE_SIZES[self.v_size.get()],
-                               signature_id=self.sig_id)
+                               signature_id=self.sig_id, reason=reason)
         except ValueError as exc:
             messagebox.showwarning("Signature", str(exc), parent=self)
             return
@@ -1016,9 +1050,19 @@ class SetupDialog(tk.Toplevel):
             return
         if not messagebox.askyesno("Signature", "Delete the selected signature?", parent=self):
             return
-        hmv.delete_signature(self.app.con, self.sig_id)
+        try:
+            hmv.delete_signature(self.app.con, self.sig_id)
+        except ValueError as exc:
+            messagebox.showwarning("Signature", str(exc), parent=self)
+            return
         self._load_signatures()
         self.new_signature()
+
+    def show_history(self):
+        lines = [f"{r['changed_at'][:10]}: {r['old_name']} -> {r['new_name'] or '(deleted)'}"
+                 f"\n    {r['reason']}" for r in hmv.signature_history(self.app.con)[:15]]
+        messagebox.showinfo("Change history", "\n".join(lines) or "No changes recorded.",
+                            parent=self)
 
     # ---- office details -------------------------------------------------------
     def save(self):

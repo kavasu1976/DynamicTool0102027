@@ -497,7 +497,7 @@ def test_hmv_paste_is_table_and_developer_sentence_only(con, tmp_path):
 def test_initial_of_pm_uses_signature_valid_for_the_row(con, tmp_path):
     rows = filled(con, tmp_path)
     first = hmv.save_signature(con, "Old PM", PNG_A, "2000-01-01")
-    second = hmv.save_signature(con, "New PM", GIF_B, "2999-01-01")
+    second = hmv.save_signature(con, "New PM", GIF_B, "2999-01-01", reason="Transfer")
     assert hmv.signature_for(con, "2998-12-31")["id"] == first      # closed automatically
     assert hmv.signature_for(con, "2999-01-01")["id"] == second
     hmv.mark_memos_printed(con, [rows[0]["ser"]], on_date="2999-02-01")
@@ -542,3 +542,20 @@ def test_unknown_accounts_of_a_pasted_text_are_listed(con, tmp_path):
     assert hmv.process_imported(con).unknown_accounts == ["0099999999"]
     again = hmv.import_text(con, SAMPLE.read_text().replace("0010743140", "0099999999"))
     assert hmv.unknown_accounts(con, again.batch_id) == ["0099999999"]
+
+
+def test_change_of_official_rules(con, tmp_path):
+    first = hmv.save_signature(con, "Old PM", PNG_A, "2000-01-01")
+    with pytest.raises(ValueError):                      # dated entry is protected
+        hmv.delete_signature(con, first)
+    with pytest.raises(ValueError):                      # needs a new signature
+        hmv.save_signature(con, "New PM", PNG_A, "2001-01-01", reason="Transfer")
+    with pytest.raises(ValueError):                      # needs a reason
+        hmv.save_signature(con, "New PM", GIF_B, "2001-01-01")
+    saved = backup.backup_db(con, dest_dir=tmp_path)
+    hmv.save_signature(con, "New PM", GIF_B, "2001-01-01", reason="Transfer")
+    backup.restore_db(con, saved, keep_signatures=True)
+    assert len(hmv.list_signatures(con)) == 2
+    assert hmv.signature_history(con)[0]["reason"] == "Transfer"
+    hmv.delete_signature(con, first)
+    assert len(hmv.list_signatures(con)) == 1

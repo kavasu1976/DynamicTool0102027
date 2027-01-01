@@ -86,7 +86,7 @@ def test_old_database_gets_email_and_phone_columns(tmp_path):
 
 def test_version_label():
     from app import branding
-    assert branding.VERSION_LABEL == "Version: 1.0.0"
+    assert branding.VERSION_LABEL == "Version: 1.1  01-01-2027"
 
 
 def test_backup_and_restore(con, tmp_path):

@@ -317,6 +317,10 @@ _REG_CSS = htmlreports._CSS + """
 table.reg td { height: 9mm; vertical-align: middle; }
 table.reg th { text-align: center; vertical-align: middle; }
 table.reg td:nth-child(2), table.reg td:nth-child(3) { white-space: nowrap; }
+/* auto fit: "To Whom Memo Is Sent" and "Date of Receipt of Back Memo" */
+table.reg tbody tr:not(.tot) td:nth-child(7),
+table.reg tbody tr:not(.tot) td:nth-child(9) { width: 1%; white-space: nowrap; }
+table.reg tbody tr:not(.tot) td:nth-child(9) { min-width: 20mm; }
 table.reg img.initial { display: block; margin: 0 auto; height: 6mm; max-width: 22mm;
                         object-fit: contain; }
 """

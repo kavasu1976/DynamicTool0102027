@@ -831,7 +831,7 @@ class PbnrWindow(tk.Tk):
                 parent=self, icon="warning", default="no"):
             return
         try:
-            safety = backup.restore_db(self.con, latest)
+            safety = backup.restore_db(self.con, latest, keep_signatures=True)
         except Exception as exc:
             messagebox.showerror("Restore failed", str(exc), parent=self)
             return
