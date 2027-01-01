@@ -801,7 +801,7 @@ class HmvWindow(tk.Tk):
         win.transient(self)
         groups = hmv.index_by_bo(self.con)
         total = sum(len(accounts) for _, accounts in groups)
-        ttk.Label(win, text=f"{total} accounts under {len(groups)} BO heads").pack(
+        ttk.Label(win, text=f"{total} accounts under {len(groups)} BO heads (SSA accounts excluded)").pack(
             anchor="w", padx=8, pady=4)
         fr, tree = self._tree(win, (("account", "Account Number", 160, "w"),
                                     ("name", "Name", 280, "w"),
