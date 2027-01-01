@@ -770,24 +770,49 @@ class HmvWindow(tk.Tk):
             subtitle=f"FY {fy} - sent to the Sub Division, no reply received")
         self._show_report(path, "Awaiting reply list")
 
+    def _plus_minus_style(self):
+        """Treeview style with a + box on a closed head and a - box on an open one
+        (the same look on every Windows version)."""
+        style = ttk.Style(self)
+        if "PM.indicator" not in style.element_names():
+            def box(sign):
+                img = tk.PhotoImage(master=self, width=15, height=11)
+                if sign:
+                    img.put("#555555", to=(0, 0, 11, 11))
+                    img.put("#ffffff", to=(1, 1, 10, 10))
+                    img.put("#000000", to=(3, 5, 8, 6))
+                    if sign == "+":
+                        img.put("#000000", to=(5, 3, 6, 8))
+                return img
+            self._boxes = box("+"), box("-"), box("")
+            plus, minus, blank = self._boxes
+            # user1 = the row is open, user2 = the row has nothing under it
+            style.element_create("PM.indicator", "image", plus, ("user2", blank),
+                                 ("user1", minus))
+        style.layout("PM.Treeview.Item", [("Treeitem.padding", {"sticky": "nswe", "children": [
+            ("PM.indicator", {"side": "left", "sticky": ""}),
+            ("Treeitem.text", {"side": "left", "sticky": ""})]})])
+        return "PM.Treeview"
+
     def show_index(self):
         win = tk.Toplevel(self)
         win.title("Account Index - order by BO, then Account Number")
-        win.geometry("760x520")
+        win.geometry("860x520")
         win.transient(self)
         groups = hmv.index_by_bo(self.con)
         total = sum(len(accounts) for _, accounts in groups)
         ttk.Label(win, text=f"{total} accounts under {len(groups)} BO heads").pack(
             anchor="w", padx=8, pady=4)
         fr, tree = self._tree(win, (("account", "Account Number", 160, "w"),
-                                    ("name", "Name", 300, "w")))
-        tree.configure(show="tree headings")
+                                    ("name", "Name", 280, "w"),
+                                    ("scheme", "Scheme", 100, "w")))
+        tree.configure(show="tree headings", style=self._plus_minus_style())
         tree.heading("#0", text="Name of BO")
         tree.column("#0", width=260)
         fr.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         tree.tag_configure("bo", font=("Segoe UI", 10, "bold"))
         for bo, accounts in groups:
-            head = tree.insert("", "end", text=f"{bo}  ({len(accounts)})", open=True,
+            head = tree.insert("", "end", text=f"{bo}  ({len(accounts)})", open=False,
                                tags=("bo",))
             for values in accounts:
                 tree.insert(head, "end", values=values)
