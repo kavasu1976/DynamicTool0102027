@@ -628,7 +628,8 @@ def data_dates(con):
 def index_by_bo(con):
     """Account index grouped by BO: [(BO name, [(account number, name, scheme), ...]), ...],
     BOs in name order and the accounts of each BO in account number order. Accounts
-    without a BO come under your own office, e.g. 'Bhuvanahalli S.O 573226'."""
+    without a BO come under your own office, e.g. 'Bhuvanahalli S.O 573226'. SSA accounts
+    are left out, so they are not counted either."""
     from . import db
     own = db.office_line(con)                  # office + pincode of the imported sheet
     if not own:
@@ -636,6 +637,7 @@ def index_by_bo(con):
         own = " ".join(p for p in (st["so_name"], st["pincode"]) if p)
     groups = {}
     for r in con.execute("SELECT bo_name, account_number, name, scheme FROM hmv_index "
+                         "WHERE UPPER(COALESCE(scheme, '')) NOT LIKE '%SSA%' "
                          "ORDER BY CAST(acct_key AS INTEGER), account_number"):
         bo = " ".join((r["bo_name"] or "").split())
         bo = bo or own or "(BO not recorded)"
