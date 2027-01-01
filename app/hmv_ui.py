@@ -123,7 +123,7 @@ class HmvWindow(tk.Tk):
         bar.add_cascade(label="Reports", menu=p)
 
         v = tk.Menu(bar, tearoff=0)
-        v.add_command(label="Account Index (order by Account Number)...", command=self.show_index)
+        v.add_command(label="Account Index (order by BO, Account Number)...", command=self.show_index)
         bar.add_cascade(label="View", menu=v)
 
         h = tk.Menu(bar, tearoff=0)
@@ -772,17 +772,25 @@ class HmvWindow(tk.Tk):
 
     def show_index(self):
         win = tk.Toplevel(self)
-        win.title("Account Index - order by Account Number")
-        win.geometry("700x500")
+        win.title("Account Index - order by BO, then Account Number")
+        win.geometry("760x520")
         win.transient(self)
-        rows = hmv.index_by_account(self.con)
-        ttk.Label(win, text=f"{len(rows)} accounts").pack(anchor="w", padx=8, pady=4)
-        fr, tree = self._tree(win, (("bo", "Name of BO", 200, "w"),
-                                    ("account", "Account Number", 150, "w"),
+        groups = hmv.index_by_bo(self.con)
+        total = sum(len(accounts) for _, accounts in groups)
+        ttk.Label(win, text=f"{total} accounts under {len(groups)} BO heads").pack(
+            anchor="w", padx=8, pady=4)
+        fr, tree = self._tree(win, (("account", "Account Number", 160, "w"),
                                     ("name", "Name", 300, "w")))
+        tree.configure(show="tree headings")
+        tree.heading("#0", text="Name of BO")
+        tree.column("#0", width=260)
         fr.pack(fill="both", expand=True, padx=8, pady=(0, 8))
-        for r in rows:
-            tree.insert("", "end", values=tuple(r))
+        tree.tag_configure("bo", font=("Segoe UI", 10, "bold"))
+        for bo, accounts in groups:
+            head = tree.insert("", "end", text=f"{bo}  ({len(accounts)})", open=True,
+                               tags=("bo",))
+            for values in accounts:
+                tree.insert(head, "end", values=values)
 
     # ---- setup dialogs ----------------------------------------------------------
     def open_setup(self):
