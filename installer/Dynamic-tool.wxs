@@ -51,7 +51,7 @@
         </Control>
       </Dialog>
       <InstallUISequence>
-        <Show Dialog="UpdateNoticeDlg" Before="WelcomeDlg">WIX_UPGRADE_DETECTED AND NOT Installed</Show>
+        <Show Dialog="UpdateNoticeDlg" After="MigrateFeatureStates">WIX_UPGRADE_DETECTED AND NOT Installed</Show>
       </InstallUISequence>
     </UI>
 
